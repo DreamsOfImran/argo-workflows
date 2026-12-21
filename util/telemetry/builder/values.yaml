@@ -45,6 +45,8 @@ attributes:
   - name: ErrorCause
     displayName: cause
     description: The cause of the error
+  - name: InformerName
+    description: "The name of the informer, such as `workflows` or `pods`"
   - name: LockAcquired
     displayName: acquired
     description: Whether the lock was successfully acquired
@@ -228,6 +230,73 @@ metrics:
     attributes:
       - name: WorkflowPhase
     unit: "{workflow}"
+    type: Int64ObservableGauge
+  - name: InformerProcessingLatency
+    description: A histogram of the time the controller's informers take to process an event from their queues
+    extendedDescription: |
+      An informer keeps the controller's cache of one kind of Kubernetes resource up to date.
+      Records, per informer, how long it takes to apply one event from its queue to its cache and pass it on to its event handlers, in seconds.
+      The handlers themselves run separately, so their time is not included.
+      Events wait in the queue while this happens, so a high latency here delays every later change the informer sees.
+    notes: |
+      Informers:
+
+      - `artifact_gc_tasks`: WorkflowArtifactGCTasks
+      - `cluster_workflow_templates`: ClusterWorkflowTemplates, if the controller can list them
+      - `config_maps`: ConfigMaps labelled `workflows.argoproj.io/configmap-type`, such as parameter, cache and executor plugin ConfigMaps
+      - `controller_config_map`: the controller's own ConfigMap
+      - `cron_controller_workflows`: Workflows, as seen by the CronWorkflow controller
+      - `cron_workflows`: CronWorkflows
+      - `namespaces`: Namespaces, if the controller can list them
+      - `pods`: workflow pods
+      - `pool_deployments`: hot worker pool Deployments, if the pool controller runs
+      - `pool_pods`: hot worker pool pods
+      - `pooled_task_sets`: WorkflowTaskSets for pooled tasks
+      - `semaphore_config_maps`: ConfigMaps watched for semaphore limit changes
+      - `workflow_actions`: WorkflowActions
+      - `workflow_task_results`: WorkflowTaskResults
+      - `workflow_task_sets`: WorkflowTaskSets for the agent
+      - `workflow_templates`: WorkflowTemplates
+      - `workflows`: Workflows
+
+      This and `informer_queued_items` are sourced from the [client-go informer metrics](https://pkg.go.dev/k8s.io/client-go/tools/cache#InformerMetricsProvider).
+    attributes:
+      - name: InformerName
+    unit: s
+    type: Float64Histogram
+    defaultBuckets: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0]
+  - name: InformerQueuedItems
+    description: A gauge of the number of events waiting in each of the controller's informer queues
+    extendedDescription: |
+      An informer keeps the controller's cache of one kind of Kubernetes resource up to date.
+      Changes from the Kubernetes API wait in the informer's queue until the informer has processed them.
+      If this stays high, the controller's view of the cluster is behind the cluster.
+      Compare with `informer_processing_latency`.
+    notes: |
+      Informers:
+
+      - `artifact_gc_tasks`: WorkflowArtifactGCTasks
+      - `cluster_workflow_templates`: ClusterWorkflowTemplates, if the controller can list them
+      - `config_maps`: ConfigMaps labelled `workflows.argoproj.io/configmap-type`, such as parameter, cache and executor plugin ConfigMaps
+      - `controller_config_map`: the controller's own ConfigMap
+      - `cron_controller_workflows`: Workflows, as seen by the CronWorkflow controller
+      - `cron_workflows`: CronWorkflows
+      - `namespaces`: Namespaces, if the controller can list them
+      - `pods`: workflow pods
+      - `pool_deployments`: hot worker pool Deployments, if the pool controller runs
+      - `pool_pods`: hot worker pool pods
+      - `pooled_task_sets`: WorkflowTaskSets for pooled tasks
+      - `semaphore_config_maps`: ConfigMaps watched for semaphore limit changes
+      - `workflow_actions`: WorkflowActions
+      - `workflow_task_results`: WorkflowTaskResults
+      - `workflow_task_sets`: WorkflowTaskSets for the agent
+      - `workflow_templates`: WorkflowTemplates
+      - `workflows`: Workflows
+
+      This and `informer_processing_latency` are sourced from the [client-go informer metrics](https://pkg.go.dev/k8s.io/client-go/tools/cache#InformerMetricsProvider).
+    attributes:
+      - name: InformerName
+    unit: "{event}"
     type: Int64ObservableGauge
   - name: IsLeader
     description: Emits 1 if leader, 0 otherwise. Always 1 if leader election is disabled

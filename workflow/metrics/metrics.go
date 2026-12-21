@@ -17,6 +17,7 @@ type Metrics struct {
 	realtimeMutex      sync.Mutex
 	customMetricsMutex sync.Mutex
 	realtimeWorkflows  map[string][]realtimeTracker
+	informerQueues     informerQueues
 	fallbackLogger     logging.Logger // use a logger from context if available
 }
 
@@ -68,6 +69,7 @@ func New(ctx context.Context, serviceName, prometheusName string, config *teleme
 		addClientRateLimiterLatency,
 		addWorkflowConditionGauge,
 		addWorkQueueMetrics,
+		addInformerMetrics,
 		addResourceRateLimiterLatency,
 	)
 	if err != nil {
